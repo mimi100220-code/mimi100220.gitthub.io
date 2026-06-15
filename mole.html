@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐹 打地鼠遊戲</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+    background: linear-gradient(135deg, #fdcb6e 0%, #e17055 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .container {
+    background: rgba(255,255,255,0.95);
+    border-radius: 48px;
+    padding: 30px;
+    max-width: 520px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    text-align: center;
+  }
+  h1 { font-size: 2.2em; color: #e17055; margin-bottom: 4px; }
+  .subtitle { color: #888; margin-bottom: 16px; font-size: 1em; }
+  .score-area {
+    font-size: 1.3em; color: #666; margin-bottom: 16px;
+  }
+  .score-area span { font-weight: 700; color: #e17055; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    max-width: 400px;
+    margin: 0 auto 20px;
+  }
+  .hole {
+    aspect-ratio: 1;
+    background: #8B6B4D;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4em;
+    cursor: pointer;
+    box-shadow: inset 0 12px 20px rgba(0,0,0,0.3);
+    transition: background 0.15s;
+    border: 6px solid #6d4f34;
+  }
+  .hole.popup {
+    background: #f5e6c8;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+  .hole.whacked { background: #fab1a0; }
+  .hole:active { transform: scale(0.9); }
+  .btn {
+    background: linear-gradient(135deg, #e17055, #fdcb6e);
+    color: #fff;
+    border: none;
+    padding: 14px 40px;
+    border-radius: 40px;
+    font-size: 1.2em;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 4px 15px rgba(225,112,85,0.4);
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(225,112,85,0.5); }
+  .btn:active { transform: scale(0.96); }
+  .message {
+    font-size: 1.3em;
+    color: #e17055;
+    margin: 12px 0;
+    font-weight: 700;
+    min-height: 1.5em;
+  }
+  @media (max-width: 500px) {
+    .container { padding: 16px; border-radius: 28px; }
+    h1 { font-size: 1.6em; }
+    .grid { gap: 10px; }
+    .hole { font-size: 3em; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🐹 打地鼠</h1>
+  <p class="subtitle">在時間內打到越多地鼠越好！</p>
+  <div class="score-area">得分：<span id="score">0</span>　時間：<span id="timer">30</span>秒</div>
+  <div class="grid" id="grid"></div>
+  <div class="message" id="end"></div>
+  <button class="btn" onclick="init()">🔄 重新開始</button>
+</div>
+<script>
+let score = 0, timer = 30, interval = null, timeout = null;
+let active = false;
+
+function init() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  document.getElementById('end').textContent = '';
+  score = 0; timer = 30; active = true;
+  document.getElementById('score').textContent = '0';
+  document.getElementById('timer').textContent = '30';
+  if (interval) clearInterval(interval);
+  if (timeout) clearTimeout(timeout);
+  for (let i = 0; i < 9; i++) {
+    const hole = document.createElement('div');
+    hole.className = 'hole';
+    hole.dataset.index = i;
+    hole.addEventListener('click', () => whack(i));
+    grid.appendChild(hole);
+  }
+  interval = setInterval(() => {
+    timer--;
+    document.getElementById('timer').textContent = timer;
+    if (timer <= 0) end();
+  }, 1000);
+  pop();
+}
+
+function pop() {
+  if (!active) return;
+  const holes = document.querySelectorAll('.hole');
+  holes.forEach(h => { h.classList.remove('popup'); h.classList.remove('whacked'); h.textContent = ''; });
+  const idx = Math.floor(Math.random() * 9);
+  holes[idx].classList.add('popup');
+  holes[idx].textContent = '🐹';
+  if (timeout) clearTimeout(timeout);
+  timeout = setTimeout(() => { if (active) pop(); }, 600 + Math.random() * 500);
+}
+
+function whack(idx) {
+  if (!active) return;
+  const hole = document.querySelectorAll('.hole')[idx];
+  if (!hole.classList.contains('popup')) return;
+  hole.classList.remove('popup');
+  hole.textContent = '💥';
+  score++;
+  document.getElementById('score').textContent = score;
+  if (timeout) clearTimeout(timeout);
+  setTimeout(() => { if (active) pop(); }, 300);
+}
+
+function end() {
+  active = false;
+  if (interval) clearInterval(interval);
+  if (timeout) clearTimeout(timeout);
+  document.querySelectorAll('.hole').forEach(h => {
+    h.classList.remove('popup');
+    h.textContent = '';
+  });
+  document.getElementById('end').textContent = `⏰ 時間到！你得了 ${score} 分！`;
+}
+
+init();
+</script>
+</body>
+</html>

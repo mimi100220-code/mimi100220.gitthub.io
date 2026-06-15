@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧠 配對記憶遊戲</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .container {
+    background: rgba(255,255,255,0.95);
+    border-radius: 48px;
+    padding: 30px;
+    max-width: 560px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    text-align: center;
+  }
+  h1 { font-size: 2.2em; color: #d63031; margin-bottom: 4px; }
+  .subtitle { color: #888; margin-bottom: 16px; font-size: 1em; }
+  .score-area {
+    font-size: 1.3em; color: #666; margin-bottom: 16px;
+  }
+  .score-area span { font-weight: 700; color: #d63031; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    max-width: 440px;
+    margin: 0 auto 20px;
+  }
+  .card {
+    aspect-ratio: 1;
+    background: linear-gradient(145deg, #d63031, #e17055);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.8em;
+    cursor: pointer;
+    transition: transform 0.3s, background 0.3s;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    border: 3px solid #fff;
+  }
+  .card.flipped { background: #fff; transform: rotateY(180deg); }
+  .card.matched {
+    background: #55efc4;
+    cursor: default;
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  .card:active:not(.flipped):not(.matched) { transform: scale(0.92); }
+  .btn {
+    background: linear-gradient(135deg, #d63031, #e17055);
+    color: #fff;
+    border: none;
+    padding: 14px 40px;
+    border-radius: 40px;
+    font-size: 1.2em;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 4px 15px rgba(214,48,49,0.4);
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(214,48,49,0.5); }
+  .btn:active { transform: scale(0.96); }
+  .message {
+    font-size: 1.3em;
+    color: #d63031;
+    margin: 12px 0;
+    font-weight: 700;
+    min-height: 1.5em;
+  }
+  @media (max-width: 500px) {
+    .container { padding: 16px; border-radius: 28px; }
+    h1 { font-size: 1.6em; }
+    .grid { gap: 8px; }
+    .card { font-size: 2em; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🧠 配對記憶</h1>
+  <p class="subtitle">找出所有相同的圖案配對</p>
+  <div class="score-area">步驟：<span id="moves">0</span></div>
+  <div class="grid" id="grid"></div>
+  <div class="message" id="win"></div>
+  <button class="btn" onclick="init()">🔄 重新開始</button>
+</div>
+<script>
+const EMOJIS = ['🍎','🍊','🍋','🍇','🍓','🍑','🥝','🍒'];
+let cards, flipped = [], locked = false, moves = 0;
+
+function init() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  document.getElementById('win').textContent = '';
+  moves = 0;
+  document.getElementById('moves').textContent = '0';
+  flipped = []; locked = false;
+  const doubled = [...EMOJIS, ...EMOJIS];
+  for (let i = doubled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [doubled[i], doubled[j]] = [doubled[j], doubled[i]];
+  }
+  cards = doubled;
+  doubled.forEach((emoji, idx) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.index = idx;
+    card.addEventListener('click', () => flip(idx));
+    grid.appendChild(card);
+  });
+}
+
+function flip(idx) {
+  if (locked) return;
+  const el = document.querySelectorAll('.card')[idx];
+  if (el.classList.contains('flipped') || el.classList.contains('matched')) return;
+  el.textContent = cards[idx];
+  el.classList.add('flipped');
+  flipped.push(idx);
+  if (flipped.length === 2) {
+    locked = true;
+    moves++;
+    document.getElementById('moves').textContent = moves;
+    const [a, b] = flipped;
+    if (cards[a] === cards[b]) {
+      document.querySelectorAll('.card')[a].classList.add('matched');
+      document.querySelectorAll('.card')[b].classList.add('matched');
+      flipped = []; locked = false;
+      checkWin();
+    } else {
+      setTimeout(() => {
+        document.querySelectorAll('.card')[a].textContent = '';
+        document.querySelectorAll('.card')[a].classList.remove('flipped');
+        document.querySelectorAll('.card')[b].textContent = '';
+        document.querySelectorAll('.card')[b].classList.remove('flipped');
+        flipped = []; locked = false;
+      }, 700);
+    }
+  }
+}
+
+function checkWin() {
+  if (document.querySelectorAll('.card.matched').length === cards.length) {
+    document.getElementById('win').textContent = '🎉 你贏了！太棒了！';
+  }
+}
+
+init();
+</script>
+</body>
+</html>
